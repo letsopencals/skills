@@ -19,6 +19,7 @@ const { data: slots } = await ProductService.getCurrentAvailabilities({
     staffMemberId,           // optional
     duration,                // optional, seconds AS A STRING (see below)
     excludeAppointmentId,    // optional, for rescheduling (see reschedule-cancel.md)
+    includePrice,            // optional, true → each slot gets `price` (see pricing.md)
   },
 });
 ```
@@ -33,8 +34,14 @@ type CurrentAvailabilitySlot = {
   toDate: string;     // 'YYYY-MM-DD' (UTC)
   toTime: string;     // 'HH:MM:SS' (UTC)
   // + attendees / maxAttendees for group products, staffMemberIds[] / locationIds[]
+  price?: SlotPrice;  // only with includePrice=true: { amount, maxAmount, baseAmount, currency, labels }
 };
 ```
+
+When the merchant uses **pricing rules** (off-peak/peak/seasonal prices), send
+`includePrice: true` to show each slot's price, and use
+`GET /storefront/products/{productId}/price-schedule` for a price legend. Both
+are display-only; the cart prices the booking. Details: `pricing.md`.
 
 ## `getCurrentAvailabilitiesMerged` — broad ranges for calendar highlighting
 
@@ -55,7 +62,8 @@ schedule a single range can run for weeks, cut only by existing bookings. Two
 ranges can touch at a 1-second seam (`23:59:59` → `00:00:00`); merge ranges
 that are within a second of each other before checking containment.
 
-`getCurrentAvailabilitiesMerged` does **not** take `excludeAppointmentId`. When
+`getCurrentAvailabilitiesMerged` does **not** take `excludeAppointmentId` or
+`includePrice` (one range spans start times with different prices). When
 rescheduling against ranges, add the appointment's own `[from, to]` back into the
 ranges on the client (the reschedule endpoint itself excludes the appointment
 when it validates).
