@@ -10,10 +10,14 @@ before the cart.
 The public API returns prices and the merchant's **customer labels** ("Off-peak")
 only, never a rule's internal name, id or targets.
 
-> SDK: `includePrice`, `price`, `getPriceSchedule`, `catalogUnitPrice` and
-> `priceAdjustments` need an SDK release newer than 0.4.0. On an older SDK,
-> call the REST endpoints directly (or regenerate the SDK against the current
-> API spec).
+> SDK: `includePrice`, `price`, `getPriceSchedule`, `adjustedUnitPrice` and
+> `priceAdjustments` need SDK 0.5.0 or newer. On an older SDK, call the REST
+> endpoints directly (or regenerate the SDK against the current API spec).
+>
+> **Which SDK version decides what line prices mean.** SDK 0.5.0+ sends
+> `X-Api-Version: 2` (the three line prices below). Before 0.5.0 the SDK sends
+> `X-Api-Version: 1`: `originalUnitPrice` is the price after rules and there is
+> no `adjustedUnitPrice`. Check `package.json` before reading line prices.
 
 ## Slot prices: `includePrice=true`
 
@@ -89,22 +93,49 @@ its rate. `WHOLE_BOOKING`: a booking that *starts* inside the stretch pays it fo
 its whole length. The response is catalog-cached and refreshes when the
 merchant edits a rule.
 
-## Lines: `catalogUnitPrice` and `priceAdjustments`
+## Lines: three unit prices and `priceAdjustments`
 
-Cart, checkout, order and appointment lines carry:
+Cart, checkout, order and appointment lines (and their add-on lines) carry, per
+attendee, with `X-Api-Version: 2` (SDK 0.5.0+):
 
 ```ts
-catalogUnitPrice: number | null;                          // unit price before rules; null = no rule applied
+originalUnitPrice: number;   // catalog price, as the merchant set it (the "was" price)
+adjustedUnitPrice: number;   // after pricing rules, before discounts; = originalUnitPrice when no rule applied
+discountedUnitPrice: number; // after discounts (approximate; line totals are exact)
 priceAdjustments: Array<{ label: string | null; amount: number }>; // whole-line share per rule; [] when none
 ```
 
-`originalUnitPrice` is **already the price after rules**, and discounts apply to
-it as usual: existing total maths needs no change. Use `catalogUnitPrice` for a
-"was £150" strike-through and `priceAdjustments` for "Off-peak −£50".
+Add-on lines are never priced by rules: their `adjustedUnitPrice` always equals
+`originalUnitPrice`, and they have no `priceAdjustments`. `catalogUnitPrice` is
+gone (it never shipped in a released SDK): use `originalUnitPrice`.
+
+**Total from `adjustedUnitPrice`** (or `discountedUnitPrice` after discounts),
+never from `originalUnitPrice`: that is the catalog price and overstates a line
+a rule made cheaper. Better still, show the API's totals: `originalSubtotal`,
+`totalDiscount`, `discountedSubtotal`, `discountedTotal` already include rules
+and discounts, and are the same in both versions.
+
+"Was £150, now £100": compare original and adjusted.
+
+```ts
+const changed = item.adjustedUnitPrice !== item.originalUnitPrice;
+const price = changed
+  ? `was ${fmt(item.originalUnitPrice)}, now ${fmt(item.adjustedUnitPrice)}`
+  : fmt(item.adjustedUnitPrice);
+// labels for "Off-peak −£50": item.priceAdjustments
+```
 
 Example: 2 h from 09:00 on a £150/h service with off-peak £100/h until 10:00:
-`quantity: 2, originalUnitPrice: 125, catalogUnitPrice: 150,
+`quantity: 2, originalUnitPrice: 150, adjustedUnitPrice: 125,
 priceAdjustments: [{ label: 'Off-peak', amount: -50 }]`.
+
+With `X-Api-Version: 1` (SDK before 0.5.0) the same line reads
+`originalUnitPrice: 125` (after rules), no `adjustedUnitPrice`, and the same
+`priceAdjustments`; there is no catalog price on the line. Totals from
+`originalUnitPrice` are correct in v1 only. A site on 0.5.0 that needs time to
+migrate can send `headers: { 'X-Api-Version': '1' }` per call or
+`client.setConfig({ headers: { 'X-Api-Version': '1' } })`, but the SDK's types
+describe v2.
 
 The unit price is rounded to the minor unit and the line is unit × quantity, so
 a booking that crosses a window edge can be a penny off the exact sum (£174.99

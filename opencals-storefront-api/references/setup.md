@@ -72,10 +72,18 @@ generated `.d.ts` before calling a method you haven't used here.
 
 ## API version header
 
-The public API is versioned via the `X-Api-Version` header. The SDK sets
-`X-Api-Version: 1` by default. If you call the API without the SDK (raw fetch,
-another language), you **must** send this header or the versioned controllers
-return an error.
+The public API is versioned via the `X-Api-Version` header (`1` or `2`). SDK
+0.5.0+ sends `X-Api-Version: 2`; earlier SDKs send `1`. The versions differ only
+in line unit prices: v2 has `originalUnitPrice` (catalog), `adjustedUnitPrice`
+(after pricing rules) and `discountedUnitPrice`; v1 has `originalUnitPrice` as
+the price after rules and no `adjustedUnitPrice` (see `pricing.md`). If you call
+the API without the SDK (raw fetch, another language), you **must** send this
+header (send `2`) or the versioned controllers return an error.
+
+To pin v1 on SDK 0.5.0+ while migrating, override per call
+(`headers: { 'X-Api-Version': '1' }`) or for the client
+(`client.setConfig({ headers: { 'X-Api-Version': '1' } })`, with the client
+`setupOpencals` returns). The SDK's types still describe v2.
 
 ## Error handling — `OpencalsApiError`
 
