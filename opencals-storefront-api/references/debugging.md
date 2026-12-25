@@ -17,7 +17,8 @@ not the API.
 | Symptom | Likely cause | Fix |
 |--------|--------------|-----|
 | Errors vanish, `data` is `undefined`, no throw | `throwOnError` not set but using try/catch | Set `throwOnError: true`, or always check `{ data, error }` — see `setup.md` |
-| Version / "unsupported version" error on raw calls | Missing `X-Api-Version` | The SDK sends `X-Api-Version: 1`; add it manually on non-SDK calls |
+| Version / "unsupported version" error on raw calls | Missing `X-Api-Version` | The SDK sends it (`2` from 0.5.0, `1` before); add `X-Api-Version: 2` manually on non-SDK calls |
+| Line prices or sums wrong after an SDK upgrade, or "was" price missing | Summing `originalUnitPrice`, which is the catalog price from SDK 0.5.0 (`X-Api-Version: 2`) | Sum `adjustedUnitPrice` (or `discountedUnitPrice`), or use the line/cart totals — see `pricing.md` |
 | Cart calls 404 / act on the wrong cart | `X-Cart-Id` not sent or stale | Persist `cart.id`, send it on every cart/checkout call; recreate on expiry — see `cart-lifecycle.md` |
 | Checkout fails after a while | Cart expired and a held slot was taken meanwhile (`start`/`submit` revive it when the slots are still free) | Countdown + `extendExpiration` on activity; recreate cart + re-select on `CART_EXPIRED` |
 | 409 `CART_EXPIRED` / `CART_ALREADY_CHECKED_OUT` at checkout | A held slot was taken after the cart expired, or the cart already became an order (body has `orderId`) | Start a new cart; or show the existing order — see `checkout.md` |

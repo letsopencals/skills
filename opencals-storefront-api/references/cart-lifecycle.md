@@ -55,6 +55,15 @@ Create a fresh cart (`createOrGet` with no id), re-add the items, and tell the
 customer their held slot was released and to re-select — the previous slot may no
 longer be free.
 
+Cart lines (SDK 0.5.0+, `X-Api-Version: 2`) carry three unit prices:
+`originalUnitPrice` (the catalog price), `adjustedUnitPrice` (after pricing
+rules) and `discountedUnitPrice` (after discounts), plus `priceAdjustments`
+(`[{ label, amount }]`, `[]` when none). Add up from `adjustedUnitPrice` or
+`discountedUnitPrice`, or use the cart's totals; never from `originalUnitPrice`.
+Before SDK 0.5.0 (`X-Api-Version: 1`) `originalUnitPrice` is the price after
+rules and there is no `adjustedUnitPrice`. A line keeps its price even if the
+merchant edits a rule afterwards. See `pricing.md`.
+
 Appointments in a cart are `status: 'pending'` with no order: they're holds,
 not bookings, and are released when the cart expires. Every store has a hold
 window (15 minutes by default, set by the merchant); `extendExpiration` and

@@ -6,6 +6,7 @@ description: >-
   reviewing or debugging code that talks to Opencals — availability, carts,
   appointments, checkout/payments, customer accounts (self-service), guests and
   attendees, custom durations, discounts (automatic / codes / balance credit),
+  pricing rules (slot prices, off-peak / peak price schedule),
   rescheduling and cancellation, addresses and marketing consent, or when you
   hit 429s / rate limits. Works alongside the `opencals-build-booking-site`
   skill (which scaffolds a whole site) but applies to ANY stack: a template, a
@@ -75,13 +76,14 @@ Full setup details, the complete service list, `X-Api-Version`, and the
 |------|--------|
 | `references/setup.md` | `setupOpencals`, service classes, versioning header, `OpencalsApiError`, `throwOnError` |
 | `references/products-variants.md` | product groups vs variants (read the variant), default `image` vs unordered `images`, building a gallery |
-| `references/availability.md` | `getCurrentAvailabilities` vs `getCurrentAvailabilitiesMerged`, `duration`, `excludeAppointmentId`, slot shape, grid fan-out, multi-day ranges + client-side fit |
+| `references/availability.md` | `getCurrentAvailabilities` vs `getCurrentAvailabilitiesMerged`, `duration`, `excludeAppointmentId`, `includePrice`, slot shape, grid fan-out, multi-day ranges + client-side fit |
+| `references/pricing.md` | pricing rules (off-peak/peak/seasonal): slot prices (`includePrice`), `price-schedule`, line prices (`originalUnitPrice` catalog / `adjustedUnitPrice` after rules / `discountedUnitPrice`) and `priceAdjustments`, which SDK version means what, rounding |
 | `references/custom-duration.md` | `allowCustomDuration` / `maxDuration`, quantity = duration-units pricing rule, multi-day (1-day base) bookings |
 | `references/guests-attendees.md` | `numberOfAttendees`, `maxAttendees`/`attendees`, `addGuest` / `removeGuest` |
 | `references/cart-lifecycle.md` | create/get, `X-Cart-Id`, `expiresAt`, `extendExpiration`, expiry countdown |
 | `references/checkout.md` | `saveCustomer` timing, billing vs delivery address, marketing consent, checkout questions, booking status after submit (`pending` + `pendingReason`), `paymentInstructions` for manual payment, 409 cart conflicts |
 | `references/auth-self-service.md` | password + passwordless + OAuth login, sessions, `SelfService` (profile, appointments, consent) |
-| `references/reschedule-cancel.md` | `reschedule` / `cancel`, `rescheduleGap` / `cancelGap`, excluding the moved appointment |
+| `references/reschedule-cancel.md` | `reschedule` / `cancel`, `rescheduleGap` / `cancelGap`, excluding the moved appointment, re-pricing, `APPOINTMENT_IN_CART` |
 | `references/discounts.md` | automatic vs code (`applyCode`) vs balance credit (`valueType: 'time'`), error codes |
 | `references/rate-limiting.md` | 429 handling, `withRateLimitRetry` backoff pattern, allowed origins, per-key throttling |
 | `references/debugging.md` | reading `OpencalsApiError`, the top recurring mistakes and how to spot them |
@@ -107,6 +109,11 @@ Full setup details, the complete service list, `X-Api-Version`, and the
 - **Pending isn't confirmed.** A placed booking with `status: 'pending'` is
   awaiting payment or the merchant's approval (`pendingReason`): never label it
   "Confirmed". A pending appointment with no order is a cart hold; don't list it.
+- **Total line prices from `adjustedUnitPrice`, not `originalUnitPrice`.** From
+  SDK 0.5.0 (`X-Api-Version: 2`) `originalUnitPrice` is the catalog price, the
+  "was" price; `adjustedUnitPrice` is after pricing rules and
+  `discountedUnitPrice` after discounts. Before 0.5.0 `originalUnitPrice` is the
+  price after rules. Prefer the API's totals. → `references/pricing.md`
 - **Surface real errors.** The SDK throws `OpencalsApiError` with the backend
   status code and field-level detail — never swallow it into a generic 500.
 - The SDK and the official templates are MIT-licensed; the hosted API is

@@ -57,6 +57,21 @@ const { data: slots } = await ProductService.getCurrentAvailabilities({
 });
 ```
 
+### Price changes and bookings still in a cart
+
+- **New time, new price.** When the store uses pricing rules and the new time
+  is priced differently (off-peak → peak), the reschedule re-prices the order:
+  its total changes and the difference shows on the order as `dueToPay`
+  (customer owes more) or `dueToRefund` (store owes them). No payment is taken
+  or refunded; the merchant settles it. Send `includePrice: true` with
+  `excludeAppointmentId` when loading slots so the customer sees the new price
+  first (see `pricing.md`). Orders synced to Shopify keep their price.
+- **In an unpaid cart → 400.** A booking whose cart is still active can't be
+  rescheduled:
+  `{ statusCode: 400, code: 'APPOINTMENT_IN_CART', message: "This booking is still in a customer's cart. It can be moved once it is paid or the cart expires." }`.
+  To change the time of a booking in the cart, remove the cart item
+  (`CartService.removeItem`) and create/add a new appointment for the new slot.
+
 ### `excludeAppointmentId` availability note
 
 `excludeAppointmentId` is supported on `GET .../current-availabilities`. It
